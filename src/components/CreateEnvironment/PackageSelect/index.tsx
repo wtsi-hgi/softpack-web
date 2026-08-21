@@ -30,12 +30,12 @@ export default function PackageSelect(props: PackageSelectParams) {
       key={packageName}
       name={packageName}
       versions={props.packages.get(packageName) ?? []}
-      selectedVersion={selectedPackageVersions[index] || null}
+      selectedVersion={selectedPackageVersions[index]}
       onChange={(version) =>
         props.setSelectedPackages(
           validPackages.toSpliced(index, 1, {
             name: packageName,
-            version: version || null,
+            version: version ?? "",
           }),
         )
       }
@@ -55,6 +55,14 @@ export default function PackageSelect(props: PackageSelectParams) {
         disableCloseOnSelect
         disableListWrap
         options={[...props.packages.keys()]}
+        // filterOptions={(options, state) => {
+        //   console.log(options)
+        //   const inputValue = stripPackageSearchPunctuation(state.inputValue);
+
+
+        //   return options.filter(element => element.toLowerCase().replaceAll("-", "").includes(inputValue) &&
+        //     !element.toLowerCase().replaceAll("-", "").startsWith(inputValue));
+        // }}
         filterOptions={(options, state) => {
           const inputValue = stripPackageSearchPunctuation(state.inputValue);
           return [

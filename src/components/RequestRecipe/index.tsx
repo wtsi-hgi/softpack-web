@@ -115,9 +115,9 @@ export default function RequestRecipe() {
 				onClick={() => {
 					setInFlight(true);
 					requestRecipe(name.trim(), version.trim(), url.trim(), description.trim(), username.trim())
-						.then(d => {
-							setRequestResult(["Recipe Requested", d["message"]]);
-							requested.push({ name, version, url, description, username });
+						.then(() => {
+							setRequestResult(["Recipe Requested", "message"]);
+							requested.push({ name, version, url, details: description, requester: username });
 							updateRequested();
 						})
 						.catch(error => {
@@ -151,7 +151,7 @@ export default function RequestRecipe() {
 							<TableCell>{r.name}</TableCell>
 							<TableCell>{r.version}</TableCell>
 							<TableCell>{r.url}</TableCell>
-							<TableCell>{r.description}</TableCell>
+							<TableCell>{r.details}</TableCell>
 						</TableRow>)}
 					</TableBody>
 				</Table>

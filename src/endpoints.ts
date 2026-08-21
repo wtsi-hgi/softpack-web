@@ -1,33 +1,62 @@
 import { createContext } from "react";
 
-import CoreURL from "./core";
+const API = "/api/";
 
-export type EnvironmentType = "softpack" | "module";
+export const Waiting = 0, Building = 1, Concretised = 2, Failed = 3;
+export const Softpack = 0, Module = 1;
+
+export function statusToString(s: number): string {
+  switch (s) {
+    case 0:
+      return "Waiting"
+    case 1:
+      return "Building"
+    case 2:
+      return "Ready"
+    case 3:
+      return "Failed"
+  }
+
+  return "Unknown"
+};
+
+export function typeToString(s: number): string {
+  switch (s) {
+    case 0:
+      return "Softpack"
+    case 1:
+      return "Module"
+  }
+
+  return "Unknown"
+}
 
 export type Environment = {
   name: string;
   path: string;
+  version: number;
   description: string;
-  readme: string;
-  type: EnvironmentType;
-  packages: Package[];
-  state: "queued" | "waiting" | "failed" | "ready";
-  tags: string[];
-  username?: string;
-  failure_reason?: string;
-  hidden: boolean;
   created: number;
-  interpreters: Interpreters;
+  hidden: boolean;
+  tags: Tag[];
+  packages: Package[];
+  type: number;
+  status: number;
+  buildstart: number;
+  buildend: number;
+  failure_reason?: string;
+  requester: string;
 };
 
-export type Interpreters = {
-  r?: string;
-  python?: string;
-};
+export type Tag = {
+  name: string;
+}
 
 export type Package = {
   name: string;
-  version?: string | null;
+  version: string;
+  description?: string;
+  interpreter?: boolean;
 };
 
 export type PackageVersions = {
@@ -39,27 +68,16 @@ export type RequestedRecipe = {
   name: string;
   version: string;
   url: string;
-  description: string;
-  username: string;
-};
-
-export type BuildStatus = {
-  avgBuildSeconds: number | null;
-  queue: {
-    name: string;
-    requested: string;
-  }[];
-  building: {
-    name: string;
-    buildStart: string;
-  }[];
+  details: string;
+  requester: string;
 };
 
 export const PackagesContext = createContext<PackageVersions[]>([]);
 
-export const EnvironmentsContext = createContext<[Environment[], () => void]>([
+export const EnvironmentsContext = createContext<[Environment[], () => void, boolean]>([
   [],
   () => {},
+  false,
 ]);
 
 export const UserContext = createContext<{
@@ -71,25 +89,36 @@ export const RequestedRecipesContext = createContext<
   readonly [RequestedRecipe[], () => void]
 >([[], () => {}]);
 
-export const BuildStatusContext = createContext<BuildStatus | null>(null);
+export const BuildStatusContext = createContext<number | null>(null);
 
-const handle = (r: Response) =>
-    r.json().then((o) => {
-      if ("error" in o) {
-        throw o["error"];
-      }
+const handle = async (r: Response) => {
+  const contentType = r.headers.get("Content-Type") ?? "";
 
-      return o;
-    }),
-  sendData = (path: string, params: unknown) =>
-    fetch(CoreURL + path, {
-      method: "post",
-      body: JSON.stringify(params),
-      headers: { "Content-Type": "application/json" },
-    }).then(handle);
+  if (!r.ok) {
+    const message = contentType.includes("application/json")
+      ? await r.json().then((o) => o.error ?? `HTTP ${r.status}`)
+      : await r.text();
+
+    throw new Error(message || `HTTP ${r.status}`);
+  }
+
+  if (contentType.includes("application/json")) {
+    return r.json();
+  }
+
+  return r.text();
+},
+
+
+sendData = (path: string, params: unknown) =>
+fetch(API + path, {
+  method: "post",
+  body: JSON.stringify(params),
+  headers: { "Content-Type": "application/json" },
+}).then(handle);
 
 export function getEnvironments(): Promise<Environment[]> {
-  return fetch(CoreURL + "get-environments").then(handle);
+  return fetch(API + "get-environments").then(handle);
 }
 
 export function createEnvironment(
@@ -98,8 +127,8 @@ export function createEnvironment(
   description: string,
   packages: Package[],
   username: string,
-  tags?: string[],
-): Promise<{ message: string }> {
+  tags: Tag[],
+): Promise<string> {
   return sendData("create-environment", {
     name,
     path,
@@ -113,21 +142,23 @@ export function createEnvironment(
 export function addTag(
   name: string,
   path: string,
-  tag: string,
-): Promise<unknown> {
-  return sendData("add-tag", { name, path, tag });
+  version: number,
+  value: string,
+): Promise<string> {
+  return sendData("add-tag", { name, path, version, value });
 }
 
 export function setHidden(
   name: string,
   path: string,
-  hidden: boolean,
-): Promise<unknown> {
-  return sendData("set-hidden", { name, path, hidden });
+  version: number,
+  value: boolean,
+): Promise<string> {
+  return sendData("set-hidden", { name, path, version, value });
 }
 
 export function getPackages(): Promise<PackageVersions[]> {
-  return fetch(CoreURL + "package-collection").then(handle);
+  return fetch(API + "package-collection").then(handle);
 }
 
 export function getGroups(username: string): Promise<string[]> {
@@ -135,33 +166,33 @@ export function getGroups(username: string): Promise<string[]> {
 }
 
 export function getRequestedRecipes(): Promise<RequestedRecipe[]> {
-  return fetch(CoreURL + "requested-recipes").then(handle);
+  return fetch(API + "requested-recipes").then(handle);
 }
 
-export function getBuildStatus(): Promise<BuildStatus> {
-  return fetch(CoreURL + "build-status", { method: "post" }).then((j) =>
+export function getBuildStatus(): Promise<number> {
+  return fetch(API + "build-status", { method: "post" }).then((j) =>
     j.json(),
   );
 }
 
 export function getPackageDescription(
   recipe: string,
-): Promise<{ description: string }> {
-  return sendData("get-recipe-description", { recipe });
+): Promise<string> {
+  return sendData("get-recipe-description", recipe );
 }
 
 export function requestRecipe(
   name: string,
   version: string,
   url: string,
-  description: string,
-  username: string,
-): Promise<{ message: string }> {
+  details: string,
+  requester: string,
+): Promise<void> {
   return sendData("request-recipe", {
     name,
     version,
     url,
-    description,
-    username,
+    details,
+    requester,
   });
 }

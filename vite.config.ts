@@ -10,6 +10,13 @@ export default defineConfig(({command, mode} : ConfigEnv) => {
         host: true,
         port: Number(env.VITE_PORT?? 5173),
         strictPort: true,
+        proxy: {
+            "/api/": {
+                target: "http://localhost:1025",
+                changeOrigin: true,
+                rewrite: (path) => path.replace(/^\/api/, ""),
+            }
+        }
     };
 
     return {

@@ -42,7 +42,7 @@ export default function matchingEnvs(props: MatchingEnvsParams) {
             </Typography>
           </Box>
           <EnvironmentTable
-            buildStatuses={buildStatuses}
+            buildAverage={buildStatuses}
             environments={matchingEnvironments}
             highlightPackages={props.selectedPackages}
             setSelectedEnv={props.setSelectedEnv}

@@ -16,14 +16,14 @@ import { recipeDescriptionContext } from "../../components/ViewEnvironments/Draw
 import { HelpIcon } from "../../components/HelpIcon";
 import Menu from "../../components/Menu";
 
-import { BuildStatus, BuildStatusContext, Environment, EnvironmentsContext, getBuildStatus, getEnvironments, getGroups, getPackageDescription, getPackages, getRequestedRecipes, PackagesContext, PackageVersions, RequestedRecipe, RequestedRecipesContext, UserContext } from "../../endpoints";
+import { BuildStatusContext, Environment, EnvironmentsContext, getBuildStatus, getEnvironments, getGroups, getPackageDescription, getPackages, getRequestedRecipes, PackagesContext, PackageVersions, RequestedRecipe, RequestedRecipesContext, UserContext } from "../../endpoints";
 import { compareEnvironments } from "../../strings";
 import { ErrorSnackbar } from "../../utils/ErrorSnackbar";
 
 // getAvailableTags returns all tags, including duplicates, currently used by
 // the passed environments.
 function getAvailableTags(environments: Environment[]): string[] {
-  return environments.flatMap((e) => e.tags);
+  return environments.flatMap(e => e.tags.map(e => e.name));
 }
 
 let recipesTimer = -1 as unknown as NodeJS.Timeout,
@@ -56,15 +56,15 @@ const Root = () => {
       }
 
       getPackageDescription(recipe)
-        .catch(() => ({ "description": "Unknown Module Package" }))
+        .catch(() => "Unknown Module Package")
         .then(desc => {
-          recipeDescriptions[recipe] = desc["description"];
+          recipeDescriptions[recipe] = desc;
           setRecipeDescriptions({ ...recipeDescriptions });
         })
     };
 
 
-  const [buildStatuses, setBuildStatuses] = useState<BuildStatus | null>(null);
+  const [buildStatuses, setBuildStatuses] = useState<number | null>(null);
   useEffect(() => {
     getBuildStatus().then(setBuildStatuses).catch((error) => {
       showError(error);
@@ -84,14 +84,17 @@ const Root = () => {
 
 
   const [environmentsList, setEnvironmentsList] = useState<Environment[]>([]);
+  const [environmentsFetched, setEnvironmentsFetched] = useState<boolean>(false);
 
   useEffect(() => {
     clearTimeout(environmentsTimer);
 
     const loadEnvironments = async () => {
       try {
+        setEnvironmentsFetched(false);
         const data = await getEnvironments();
         setEnvironmentsList(data.sort((a, b) => compareEnvironments(a, b)));
+        setEnvironmentsFetched(true);
       } catch (error) {
         console.error(error);
         showError(error);
@@ -174,7 +177,7 @@ const Root = () => {
       </AppBar>
       <recipeDescriptionContext.Provider value={[recipeDescriptions, getRecipeDescription]}>
         <PackagesContext.Provider value={packageList}>
-          <EnvironmentsContext.Provider value={[environmentsList, updateEnvironments]}>
+          <EnvironmentsContext.Provider value={[environmentsList, updateEnvironments, environmentsFetched]}>
             <BuildStatusContext.Provider value={buildStatuses}>
               <UserContext.Provider value={{ username, groups }}>
                 <RequestedRecipesContext.Provider value={[requested, updateRequestedRecipes]}>

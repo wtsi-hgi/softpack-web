@@ -28,12 +28,17 @@ export const TagCloud = () => {
 
 
   const tagCounts: Record<string, number> = {};
+  // environmentsQuery?.forEach((env) => {
+  //   env.tags.forEach((tag) => {
+  //     if (!Object.hasOwn(tagCounts, tag)) {
+  //       tagCounts[tag] = 0;
+  //     }
+  //     tagCounts[tag]++;
+  //   });
+  // });
   environmentsQuery?.forEach((env) => {
-    env.tags.forEach((tag) => {
-      if (!Object.hasOwn(tagCounts, tag)) {
-        tagCounts[tag] = 0;
-      }
-      tagCounts[tag]++;
+    env.tags.forEach(({ name }) => {
+      tagCounts[name] = (tagCounts[name] ?? 0) + 1;
     });
   });
   const tags: Tag[] = Object.entries(tagCounts)
