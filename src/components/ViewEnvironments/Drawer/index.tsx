@@ -210,7 +210,7 @@ function EnvironmentDrawer({ env, open, onClose, recipeDescriptions, getRecipeDe
             </LoadingButton>
           </Stack>
         </Box>
-        {/* {env?.readme ? (
+        {env?.readme ? (
           <>
             <Divider />
             <Box style={{ padding: "0 18px 18px 18px" }}>
@@ -266,14 +266,11 @@ function EnvironmentDrawer({ env, open, onClose, recipeDescriptions, getRecipeDe
                   },
                 }}
               >
-                {/* {env?.readme} */}
-        {/* </ReactMarkdown> */}
-        {/* </Box> */}
-        {/* </> */}
-        {/* ) : (
-    <></>
-  )
-} */}
+                {env?.readme}
+              </ReactMarkdown>
+            </Box>
+          </>
+        ) : (<></>)}
         <Divider />
         <Box style={{ padding: "0 18px 18px 18px" }}>
           <h1>Description</h1>
@@ -304,12 +301,9 @@ function EnvironmentDrawer({ env, open, onClose, recipeDescriptions, getRecipeDe
           disabled={hideButtonDisable}
           style={{ width: "calc(100% - 2em)", margin: "1em auto" }}
           onClick={() => {
-            console.log("Sethidden for ", env);
             if (!env?.hidden) {
-              console.log("??");
               setAlertOpen(true);
             } else {
-              console.log("Sethidden for ", env.name, env.path, env.version, !env.hidden)
               setHidden(env.name, env.path, env.version, !env.hidden)
                 .then(() => updateEnvironments())
                 .catch(error => console.error(error))
@@ -334,8 +328,6 @@ function EnvironmentDrawer({ env, open, onClose, recipeDescriptions, getRecipeDe
           color="error"
           disabled={hideButtonDisable}
           onClick={() => {
-            // console.log(env);
-            console.log("setHidden to", !env!.hidden, " for ", env)
             env &&
               setHidden(env.name, env.path, env.version, !env.hidden)
                 .then(() => updateEnvironments())

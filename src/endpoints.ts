@@ -46,6 +46,7 @@ export type Environment = {
   buildend: number;
   failure_reason?: string;
   requester: string;
+  readme: string;
 };
 
 export type Tag = {
