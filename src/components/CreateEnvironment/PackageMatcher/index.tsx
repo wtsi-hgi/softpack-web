@@ -41,7 +41,7 @@ function PackageMatcher(props: PackageMatcherParams) {
           </Box>
           <Button disabled={!props.selectedPackages.some(p => p.version)} onClick={() => props.setSelectedPackages(props.selectedPackages.map(p => {
             if (!p.name.startsWith("*")) {
-              p.version = null;
+              p.version = "";
             }
 
             return p;

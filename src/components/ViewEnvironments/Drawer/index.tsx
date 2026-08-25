@@ -27,6 +27,7 @@ import { useLocalStorage } from "@uidotdev/usehooks";
 import { HelpIcon } from "../../HelpIcon";
 import { NavLink } from "react-router-dom";
 import { parseEnvironmentToNamePathAndVersion } from "../../../strings";
+import { Softpack } from "../../../endpoints";
 
 type DrawerParams = {
   env?: Environment;
@@ -47,12 +48,8 @@ export const breadcrumbs = (path: string) => (
 
 const descAddedToPath = "\n\nThe following executables are added to your PATH:";
 
-export function isInterpreter(env: Environment, pkg: Package) {
-  return pkg.name === "r" && env.interpreters.r || pkg.name === "python" && env.interpreters.python;
-}
-
-export function wrapIfInterpreted(env: Environment, pkg: Package, node: JSX.Element, recipeDescriptions: Record<string, string>, getRecipeDescription: (recipe: string) => void) {
-  if (isInterpreter(env, pkg)) {
+export function wrapIfInterpreted(_: Environment, pkg: Package, node: JSX.Element, recipeDescriptions: Record<string, string>, getRecipeDescription: (recipe: string) => void) {
+  if (pkg.interpreter) {
     return <Tooltip title="Not requested: interpreter" placement="top">{node}</Tooltip>
   }
 
@@ -71,7 +68,7 @@ export function wrapRecipe(pkg: Package, node: JSX.Element, recipeDescriptions: 
 
 
 function packagesWithoutInterpreters(env: Environment) {
-  return env.packages.filter(pkg => !isInterpreter(env, pkg));
+  return env.packages.filter(pkg => !pkg.interpreter);
 }
 
 // EnvironmentDrawer is a right-hand side drawer that displays information about
@@ -108,7 +105,7 @@ function EnvironmentDrawer({ env, open, onClose, recipeDescriptions, getRecipeDe
     setName(name);
     setDescription(removeExesFromDescription(env.description));
     setPath(env.path);
-    setTags(env.tags);
+    setTags(env.tags.map((t) => t.name));
     setSelectedPackages(packagesWithoutInterpreters(env));
   }
 
@@ -133,7 +130,7 @@ function EnvironmentDrawer({ env, open, onClose, recipeDescriptions, getRecipeDe
       setDescription(removeExesFromDescription(env?.description ?? ""));
     }
 
-    setTags(Array.from(new Set(tags.concat(env?.tags ?? []))));
+    setTags(Array.from(new Set(tags.concat(env?.tags.map((t) => t.name) ?? []))));
     setSelectedPackages(packages);
   }
   return <>
@@ -154,7 +151,7 @@ function EnvironmentDrawer({ env, open, onClose, recipeDescriptions, getRecipeDe
           flexDirection={"column"}
           alignItems={"center"}
         >
-          {env?.type === "softpack" &&
+          {env?.type === Softpack &&
             <Box
               display="flex"
               alignItems="left"
@@ -187,7 +184,7 @@ function EnvironmentDrawer({ env, open, onClose, recipeDescriptions, getRecipeDe
           <Typography variant="h3" marginTop="0.5em">{env?.name}</Typography>
           <Typography variant="h4">{breadcrumbs(env?.path ?? "")}</Typography>
           {env?.created ? <div style={{ paddingTop: "0.4em", paddingBottom: "1.2em", fontSize: "0.85em", color: "rgba(0, 0, 0, 0.6)" }}>{"Created: " + new Date(env.created * 1000).toLocaleString("en-GB")}</div> : ""}
-          <EnvironmentTags tags={env?.tags ?? []} />
+          <EnvironmentTags tags={env?.tags.map((t) => t.name) ?? []} />
           <Stack mt={1} direction="row" width="100%" spacing={1}>
             <TagSelect
               multiple={false}
@@ -201,7 +198,7 @@ function EnvironmentDrawer({ env, open, onClose, recipeDescriptions, getRecipeDe
               onClick={() => {
                 if (env) {
                   setAddTagLoading(true);
-                  addTag(env.name, env.path, selectedTag!)
+                  addTag(env.name, env.path, env.version, selectedTag!)
                     .then(() => updateEnvironments())
                     .finally(() => setAddTagLoading(false));
                 }
@@ -271,9 +268,7 @@ function EnvironmentDrawer({ env, open, onClose, recipeDescriptions, getRecipeDe
               </ReactMarkdown>
             </Box>
           </>
-        ) : (
-          <></>
-        )}
+        ) : (<></>)}
         <Divider />
         <Box style={{ padding: "0 18px 18px 18px" }}>
           <h1>Description</h1>
@@ -288,15 +283,15 @@ function EnvironmentDrawer({ env, open, onClose, recipeDescriptions, getRecipeDe
           <h1>Packages</h1>
           <ul className="packages">
             {(env?.packages ?? []).map((pkg, i) => wrapIfInterpreted(env!, pkg,
-              <li key={i} className={isInterpreter(env!, pkg) ? " interpreter" : ""}>
+              <li key={i}>
                 {pkg.name + (pkg.version ? `@${pkg.version}` : "")}
               </li>,
               recipeDescriptions, getRecipeDescription
             ))}
           </ul>
         </Box>
-      </Box>
-      {env?.type === "softpack" &&
+      </Box >
+      {env?.type === Softpack &&
         <Button
           variant="outlined"
           color={env?.hidden ? "info" : "error"}
@@ -306,9 +301,9 @@ function EnvironmentDrawer({ env, open, onClose, recipeDescriptions, getRecipeDe
             if (!env?.hidden) {
               setAlertOpen(true);
             } else {
-              setHidden(env.name, env.path, !env.hidden)
+              setHidden(env.name, env.path, env.version, !env.hidden)
                 .then(() => updateEnvironments())
-		.catch(error => console.error(error))
+                .catch(error => console.error(error))
                 .finally(() => setHideButtonDisable(false));
               setHideButtonDisable(true);
               setAlertOpen(false);
@@ -316,7 +311,7 @@ function EnvironmentDrawer({ env, open, onClose, recipeDescriptions, getRecipeDe
           }}
         >{env?.hidden ? "Unhide" : "Hide"}</Button>
       }
-    </Drawer>
+    </Drawer >
     <Dialog style={{ zIndex: 1400 }} open={alertOpen && !!env}>
       <DialogTitle fontSize={20}>Confirm Hide</DialogTitle>
       <DialogContent>
@@ -330,11 +325,10 @@ function EnvironmentDrawer({ env, open, onClose, recipeDescriptions, getRecipeDe
           color="error"
           disabled={hideButtonDisable}
           onClick={() => {
-            console.log(env);
             env &&
-              setHidden(env.name, env.path, !env.hidden)
+              setHidden(env.name, env.path, env.version, !env.hidden)
                 .then(() => updateEnvironments())
-		.catch(error => console.error(error))
+                .catch(error => console.error(error))
                 .finally(() => setHideButtonDisable(false));
             setHideButtonDisable(true);
             setAlertOpen(false);

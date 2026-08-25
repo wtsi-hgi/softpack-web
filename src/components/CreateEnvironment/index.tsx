@@ -12,7 +12,7 @@ import {
 import { useLocalStorage } from "@uidotdev/usehooks";
 import { useContext, useMemo, useState } from "react";
 
-import type { Package } from "../../endpoints";
+import type { Tag, Package } from "../../endpoints";
 import EnvironmentSettings from "./EnvironmentSettings";
 import PackageMatcher from "./PackageMatcher";
 import { PopUpDialog } from "./PopUpDialog";
@@ -24,7 +24,7 @@ import { ErrorSnackbar } from "../../utils/ErrorSnackbar";
 // CreateEnvironment displays the 'create environment' page.
 export default function CreateEnvironment() {
   const packagesArray = useContext(PackagesContext);
-  const [environmentsQuery] = useContext(EnvironmentsContext);
+  const [environmentsQuery, _, environmentsFetched] = useContext(EnvironmentsContext);
   const [envBuildResult, setEnvBuildResult] = useState({
     title: "",
     message: "",
@@ -85,31 +85,26 @@ export default function CreateEnvironment() {
   }, [packagesArray, requestedRecipes]);
 
   const { showError, snackbar } = ErrorSnackbar();
-
   if (environmentsQuery.length === 0) {
-    return <div>loading...</div>;
+    if (environmentsFetched == false) {
+      return <div>loading...</div>;
+    }
   }
 
   const [validPackages] = validatePackages(selectedPackages, packagesMap)
+  const tagObjects: Tag[] = tags.map(tag => ({ name: tag }));
 
   const runEnvironmentBuild = () => {
     setEnvBuildInFlight(true);
-    createEnvironment(name, path, description, validPackages, username, tags)
-      .then(({ message }) => {
-        if (message.includes("uccess") || message.includes("build")) {
-          if (message.includes("uccess")) {
-            setEnvBuildResult({
-              title: "Your environment was successfully scheduled!",
-              message:
-                "It should appear in the environments list shortly, and will be usable once the indicator is green.",
-            });
-          } else {
-            setEnvBuildResult({
-              title: "Your environment was queued",
-              message:
-                "The build service is currently unavailable. The environment will start to build once it returns.",
-            });
-          }
+    createEnvironment(name, path, description, validPackages, username, tagObjects)
+      .then((message) => {
+        if (message == "") {
+          setEnvBuildResult({
+            title: "Your environment was successfully scheduled!",
+            message:
+              "It should appear in the environments list shortly, and will be usable once the indicator is green.",
+          });
+
           // when the user next navigates to the Environments page, they should be
           // presented with their currently-building environment.
           setIgnoreReady(true);

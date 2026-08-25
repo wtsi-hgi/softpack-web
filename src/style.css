@@ -156,19 +156,19 @@ summary {
   width: 0.7em;
 }
 
-#environments > li > span.colourBar.ready {
+#environments > li > span.colourBar.Ready {
   background-color: #57ca22;
 }
 
-#environments > li > span.colourBar.waiting {
+#environments > li > span.colourBar.Waiting {
   background-color: #d4db0d;
 }
 
-#environments > li > span.colourBar.queued {
+#environments > li > span.colourBar.Building {
   background-color: #33c2ff;
 }
 
-#environments > li > span.colourBar.failed {
+#environments > li > span.colourBar.Failed {
   background-color: #ff1943;
 }
 

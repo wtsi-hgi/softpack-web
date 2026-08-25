@@ -30,12 +30,12 @@ export default function PackageSelect(props: PackageSelectParams) {
       key={packageName}
       name={packageName}
       versions={props.packages.get(packageName) ?? []}
-      selectedVersion={selectedPackageVersions[index] || null}
+      selectedVersion={selectedPackageVersions[index]}
       onChange={(version) =>
         props.setSelectedPackages(
           validPackages.toSpliced(index, 1, {
             name: packageName,
-            version: version || null,
+            version: version ?? "",
           }),
         )
       }

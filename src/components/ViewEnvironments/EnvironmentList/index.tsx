@@ -9,6 +9,7 @@ import {
   FormGroup,
   Stack,
   TextField,
+  Typography,
 } from "@mui/material";
 import CircularProgress from '@mui/material/CircularProgress';
 import { useLocalStorage } from "@uidotdev/usehooks";
@@ -23,6 +24,7 @@ import { useSearchParams } from "react-router-dom";
 import CreateEnvPrompt from "../CreateEnvPrompt";
 import { BuildStatusContext, Environment, EnvironmentsContext, Package, PackagesContext, UserContext } from "../../../endpoints";
 import { formatTime } from "../utils/build";
+import { Waiting, Concretised } from "../../../endpoints";
 
 function arrayEqual<T>(a: T[], b: T[]): boolean {
   return a.length === b.length && a.every((val, idx) => val === b[idx]);
@@ -30,7 +32,7 @@ function arrayEqual<T>(a: T[], b: T[]): boolean {
 
 // EnvironmentList displays the 'view environments' page of the program.
 const EnvironmentList = () => {
-  const [environmentsList] = useContext(EnvironmentsContext);
+  const [environmentsList, _, environmentsFetched] = useContext(EnvironmentsContext);
   const buildStatuses = useContext(BuildStatusContext);
   const packages = useContext(PackagesContext);
   const [filter, setFilter] = useState("");
@@ -68,22 +70,38 @@ const EnvironmentList = () => {
 
   const [recipeDescriptions, getRecipeDescription] = useContext(recipeDescriptionContext);
 
-
-  if (environmentsList.length === 0) {
+  if (environmentsFetched == false) {
     return <Box width="100%" height="300px" lineHeight="300px" textAlign="center"><CircularProgress /></Box>;
   }
 
-  const queuedCount = buildStatuses?.queue.length ?? 0;
-  const buildingCount = buildStatuses?.building.length ?? 0;
+  if (environmentsList.length === 0) {
+    return (
+      <Box
+        sx={{
+          m: 4,
+          p: 4,
+          textAlign: "center",
+          backgroundColor: "rgba(33, 150, 243, 0.18)",
+          border: "1px solid rgba(33, 150, 243, 0.4)",
+          borderRadius: "10px",
+        }}
+      >
+        <Typography variant="h6" sx={{ color: "#1976d2" }}>
+          No environments
+        </Typography>
+        <Typography color="text.secondary">
+          There are currently no environments to display.
+        </Typography>
+      </Box>
+    );
+  }
 
   let filteredEnvironments = environmentsList.slice().map(env => Object.assign(
     Object.assign({}, env),
     {
-      "packages": env.packages.toSpliced(0, 0, ...[
-        (env.interpreters.python ? { "name": "python", "version": env.interpreters.python } : null) as typeof env.packages[0],
-        (env.interpreters.r ? { "name": "r", "version": env.interpreters.r } : null) as typeof env.packages[0]
-      ].filter(e => e))
-    }));
+      "packages": env.packages
+    }
+  ));
 
   // filter by name/package
   const highlightPackagesSet = new Set<Package>();
@@ -133,13 +151,13 @@ const EnvironmentList = () => {
   // filter by tag
   if (filterTags.length > 0) {
     filteredEnvironments = filteredEnvironments.filter((e) =>
-      filterTags.some((tag) => e.tags.includes(tag)),
+      filterTags.some((tag) => e.tags.some(t => t.name === tag)),
     );
   }
 
   if (ignoreReady) {
     filteredEnvironments = filteredEnvironments.filter(
-      (e) => e.state !== "ready",
+      (e) => e.status !== Concretised,
     );
   }
 
@@ -173,7 +191,7 @@ const EnvironmentList = () => {
     } else {
       allGroupsSet.add(env.path.split("/")[1]);
     }
-    env.tags.forEach((tag) => allTagsSet.add(tag));
+    env.tags.forEach((tag) => allTagsSet.add(tag.name));
   });
   const allGroups = [...allGroupsSet].sort(compareStrings);
   const allUsers = [...allUsersSet].sort(compareStrings);
@@ -332,17 +350,11 @@ const EnvironmentList = () => {
               setIgnoreReady(false);
             }}>Reset</Button>
         </Stack>
-        {filteredEnvironments.some((e) => e.state === "queued") ||
+        {filteredEnvironments.some((e) => e.status === Waiting) ||
           ignoreReady ? (
           <Alert severity="info">
-            There are currently <b>{queuedCount}</b> environments waiting to build
-            and <b>{buildingCount}</b> building.
-            <br />
             Average build time:{" "}
-            <b>{buildStatuses?.avgBuildSeconds != null
-              ? formatTime(buildStatuses.avgBuildSeconds)
-              : "unknown"}
-            </b>
+            <b>{buildStatuses ? formatTime(buildStatuses) : "unknown"}</b>
           </Alert>
 
         ) : null}
@@ -350,7 +362,7 @@ const EnvironmentList = () => {
       <Container id="environment_table">
         {filteredEnvironments.length > 0 ? (
           <EnvironmentTable
-            buildStatuses={buildStatuses}
+            buildAverage={buildStatuses}
             environments={filteredEnvironments}
             highlightPackages={highlightPackages}
             setSelectedEnv={(env: Environment) => {
