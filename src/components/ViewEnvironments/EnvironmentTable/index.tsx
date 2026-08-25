@@ -3,7 +3,7 @@ import { useContext } from "react";
 import { Masonry } from "@mui/lab";
 import { Tooltip } from '../../Tooltip';
 import { Environment, Package } from "../../../endpoints";
-import { formatTime, ordinal } from "../utils/build";
+import { formatTime } from "../utils/build";
 import { LinearProgress } from "@mui/material";
 import { typeToString, statusToString, Softpack, Building, Failed } from "../../../endpoints";
 

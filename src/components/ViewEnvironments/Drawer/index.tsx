@@ -48,7 +48,7 @@ export const breadcrumbs = (path: string) => (
 
 const descAddedToPath = "\n\nThe following executables are added to your PATH:";
 
-export function wrapIfInterpreted(env: Environment, pkg: Package, node: JSX.Element, recipeDescriptions: Record<string, string>, getRecipeDescription: (recipe: string) => void) {
+export function wrapIfInterpreted(_: Environment, pkg: Package, node: JSX.Element, recipeDescriptions: Record<string, string>, getRecipeDescription: (recipe: string) => void) {
   if (pkg.interpreter) {
     return <Tooltip title="Not requested: interpreter" placement="top">{node}</Tooltip>
   }
