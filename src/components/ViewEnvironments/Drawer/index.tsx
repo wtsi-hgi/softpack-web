@@ -107,14 +107,12 @@ function EnvironmentDrawer({ env, open, onClose, recipeDescriptions, getRecipeDe
     setPath(env.path);
     setTags(env.tags.map((t) => t.name));
     setSelectedPackages(packagesWithoutInterpreters(env));
-    // setSelectedPackages(env.packages);
   }
 
   function mergeEnv() {
     const names = new Set((packages ?? []).map(e => e.name));
 
     for (const pkg of env ? packagesWithoutInterpreters(env) : []) {
-      // for (const pkg of env ? env.packages : []) {
       if (!names.has(pkg.name)) {
         packages.push(pkg);
       }
@@ -285,7 +283,6 @@ function EnvironmentDrawer({ env, open, onClose, recipeDescriptions, getRecipeDe
           <h1>Packages</h1>
           <ul className="packages">
             {(env?.packages ?? []).map((pkg, i) => wrapIfInterpreted(env!, pkg,
-              // <li key={i} className={isInterpreter(env!, pkg) ? " interpreter" : ""}>
               <li key={i}>
                 {pkg.name + (pkg.version ? `@${pkg.version}` : "")}
               </li>,

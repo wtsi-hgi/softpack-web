@@ -78,13 +78,11 @@ function EnvironmentTable(props: EnvironmentTableProps) {
               <ul>
                 {highlightPackages.map((pkg) => wrapIfInterpreted(env, pkg,
                   <li key={pkg.name + "@" + pkg.version} className={"selected" + (pkg.interpreter ? " interpreter" : "")}>
-                    {/* <li key={pkg.name + "@" + pkg.version}> */}
                     {pkg.name + (pkg.version ? `@${pkg.version}` : "")}
                   </li>
                   , recipeDescriptions, getRecipeDescription))}
                 {normalPackages.map((pkg) => wrapIfInterpreted(env, pkg,
                   <li key={pkg.name + "@" + pkg.version} className={pkg.interpreter ? "interpreter" : ""}>
-                    {/* <li key={pkg.name + "@" + pkg.version}> */}
                     {pkg.name + (pkg.version ? `@${pkg.version}` : "")}
                   </li>
                   , recipeDescriptions, getRecipeDescription))}
@@ -95,14 +93,6 @@ function EnvironmentTable(props: EnvironmentTableProps) {
                   "Build Error: Contact your softpack administrator."}</div>
               }
               {env.status === Building && (() => {
-                // const estimate = estimateWaitForEnv(`${env.path}/${env.name}`, props.buildAverage!, 3);
-                // const estimate = props.buildAverage;
-
-                // if (!estimate) return null;
-
-                console.log("now:", formatTime(Date.now()));
-                console.log("Env build start:", env.buildstart);
-
                 return (
                   <>
                     <LinearProgress style={{ borderTopRightRadius: "4px", borderTopLeftRadius: "4px" }} />
@@ -113,7 +103,6 @@ function EnvironmentTable(props: EnvironmentTableProps) {
                         <div>Running for {formatTime((Date.now() / 1000) - env.buildstart)}</div>
 
                       </>
-                      {/* ) : <></>} */}
                     </div>
                   </>
                 );

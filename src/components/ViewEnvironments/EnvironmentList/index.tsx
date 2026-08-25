@@ -96,17 +96,10 @@ const EnvironmentList = () => {
     );
   }
 
-  // const queuedCount = buildStatuses?.queue.length ?? 0;
-  // const buildingCount = buildStatuses?.building.length ?? 0;
-
   let filteredEnvironments = environmentsList.slice().map(env => Object.assign(
     Object.assign({}, env),
     {
       "packages": env.packages
-      // .toSpliced(0, 0, ...[
-      //   (env.interpreters.python ? { "name": "python", "version": env.interpreters.python } : null) as typeof env.packages[0],
-      //   (env.interpreters.r ? { "name": "r", "version": env.interpreters.r } : null) as typeof env.packages[0]
-      // ].filter(e => e))
     }
   ));
 
@@ -360,11 +353,7 @@ const EnvironmentList = () => {
         {filteredEnvironments.some((e) => e.status === Waiting) ||
           ignoreReady ? (
           <Alert severity="info">
-            {/* There are currently <b>{queuedCount}</b> environments waiting to build
-            and <b>{buildingCount}</b> building.
-            <br /> */}
             Average build time:{" "}
-            {/* <b>{buildStatuses?.avgBuildSeconds != null */}
             <b>{buildStatuses ? formatTime(buildStatuses) : "unknown"}</b>
           </Alert>
 

@@ -55,14 +55,6 @@ export default function PackageSelect(props: PackageSelectParams) {
         disableCloseOnSelect
         disableListWrap
         options={[...props.packages.keys()]}
-        // filterOptions={(options, state) => {
-        //   console.log(options)
-        //   const inputValue = stripPackageSearchPunctuation(state.inputValue);
-
-
-        //   return options.filter(element => element.toLowerCase().replaceAll("-", "").includes(inputValue) &&
-        //     !element.toLowerCase().replaceAll("-", "").startsWith(inputValue));
-        // }}
         filterOptions={(options, state) => {
           const inputValue = stripPackageSearchPunctuation(state.inputValue);
           return [
